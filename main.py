@@ -2,24 +2,24 @@ import json as k,os,urllib.request as w
 T=[-1]*128;U=[-1]*128;V=[0]*32;Z=[0]*32
 for q in range(32):
  r=q>>2;f=(q&3)*2+(r&1)
- V[q]=(0,0,2,4,7,11,16,0)[r]+(3 if 2<=r<=5 and 2<=f<=5 else 0)-(f%7==0)+(8 if r==0 and f%4==2 else 4 if r==0 and f==4 else 0);Z[q]=3*(min(f,7-f)+min(r,7-r))-6
+ V[q]=(0,0,2,4,7,11,16,0)[r]+(3*(2<=r<=5 and 2<=f<=5))-(f%7<1)+((0,0,8,0,4,0,8,0)[f] if r==0 else 0);Z[q]=3*(min(f,7-f)+min(r,7-r))-6
  for d in range(4):
   a=(1,1,-1,-1)[d];b=(-1,1,-1,1)[d];x,y=r+a,f+b
-  if 0<=x<8 and 0<=y<8:T[q*4+d]=x*4+(y>>1)
+  if (x|y)&~7==0:T[q*4+d]=x*4+(y>>1)
   x,y=r+2*a,f+2*b
-  if 0<=x<8 and 0<=y<8:U[q*4+d]=x*4+(y>>1)
-C=(15<<28,15);M=10**5;N=[0,0];D={};L=[0]*256
+  if (x|y)&~7==0:U[q*4+d]=x*4+(y>>1)
+C=(15<<28,15);M=10**5;N=[0,0];D={};L=[0]*64
 def I(x):
  while x:
   b=x&-x;x^=b;yield b.bit_length()-1
 def E(B,W,K,s):
  t=0;p=0;n=0
- for q in I(B):
-  n+=1
+ while B:
+  b=B&-B;q=b.bit_length()-1;B^=b;n+=1
   if K>>q&1:t+=160;p+=Z[q]
   else:t+=100;p+=V[q]
- for q in I(W):
-  n+=1
+ while W:
+  b=W&-W;q=b.bit_length()-1;W^=b;n+=1
   if K>>q&1:t-=160;p-=Z[31-q]
   else:t-=100;p-=V[31-q]
  v=t+p+t*(24-n)//96
@@ -48,12 +48,12 @@ def G(u,t,K,s):
    if y>=0 and not (u|t)>>y&1:o.append((q|(y<<5)|1024*(not K>>q&1 and n>>y&1),0))
  return o,0
 def X(B,W,K,s,x,z):
- fr=x&31;to=(x>>5)&31;cr=x>>10&1
+ fr=x&31;to=(x>>5)&31
  if s==0:B2=B^(1<<fr)|(1<<to);W2=W&~z
  else:W2=W^(1<<fr)|(1<<to);B2=B&~z
  K2=K&~z
  if K>>fr&1:K2^=(1<<fr)|(1<<to)
- elif cr:K2|=1<<to
+ elif x>>10&1:K2|=1<<to
  return B2,W2,K2
 def A(B,W,K,s,d,a,b,p,q,g):
  N[0]+=1
@@ -64,7 +64,7 @@ def A(B,W,K,s,d,a,b,p,q,g):
  if not m:return -M+p
  if g>=400:return 0
  if d<=0 and not c:return E(B,W,K,s)
- e=D.get((B,W,K,s,q));t=-1;f=0
+ e=D.get((B,W,K,s,q));t=f=-1
  if e:
   _,z,_,t,f=e
   if e[0]>=d:
@@ -111,7 +111,7 @@ def Q(t):
  return B,W,K,0 if b=='b' else 1,int(c)
 def P(fr,to,c,B,W,K,s):
  if not c:return [fr,to]
- u=B if s==0 else W;v=W if s==0 else B;n=C[s];g=K>>fr&1;a=0 if g else (0 if s==0 else 2);e=3 if g else a+1;o=(u|v)^(1<<fr)
+ u,v=(B,W) if s==0 else (W,B);n=C[s];g=K>>fr&1;a=0 if g or s==0 else 2;e=3 if g else a+1;o=(u|v)^(1<<fr)
  def h(q,l,w,path):
   for d in range(a,e+1):
    y=U[q*4+d]
